@@ -1,0 +1,58 @@
+openapi: 3.0.0
+info:
+  title: IntegraHub API
+  version: 1.0.0
+  description: API Gateway para el sistema de gestión de pedidos.
+servers:
+  - url: http://localhost:3000
+    description: Servidor Local
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/login:
+    post:
+      summary: Obtener Token de Acceso
+      security: [] # Esta ruta es pública
+      responses:
+        '200':
+          description: Token generado exitosamente
+          content:
+            application/json:
+              example:
+                message: "Login exitoso"
+                token: "eyJhbGciOi..."
+
+  /orders:
+    get:
+      summary: Listar últimos pedidos
+      security: [] # Pública para el Demo Portal
+      responses:
+        '200':
+          description: Lista de pedidos
+    post:
+      summary: Crear nuevo pedido (Protegido)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                product:
+                  type: string
+                  example: "iPad Pro"
+                quantity:
+                  type: integer
+                  example: 1
+      responses:
+        '201':
+          description: Pedido recibido
+        '403':
+          description: Token inválido o faltante

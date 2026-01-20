@@ -1,0 +1,17 @@
+# Dependencias de Node (¡Nunca subir esto!)
+node_modules/
+
+# Archivos de entorno con claves secretas
+.env
+
+# Logs y archivos basura del sistema
+.DS_Store
+*.log
+npm-debug.log*
+
+# Carpetas generadas por Docker (si las hubiera mapeadas localmente)
+postgres_data/
+
+# Archivos del procesador legacy (para no subir pruebas locales)
+inbox/*
+!inbox/.gitkeep

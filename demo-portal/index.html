@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>IntegraHub Demo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .status-badge { font-size: 0.9em; }
+    </style>
+</head>
+<body class="bg-light">
+
+<div class="container mt-5">
+    <h1 class="mb-4">📦 IntegraHub: Portal de Operaciones</h1>
+    
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">System Status</h5>
+            <span class="badge bg-success me-2">API Gateway: ONLINE</span>
+            <span class="badge bg-success me-2">RabbitMQ: ONLINE</span>
+            <span class="badge bg-success">Postgres: ONLINE</span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">Nuevo Pedido</div>
+                <div class="card-body">
+                    <form id="orderForm">
+                        <div class="mb-3">
+                            <label class="form-label">Producto</label>
+                            <select class="form-select" id="product">
+                                <option value="MacBook Pro">MacBook Pro</option>
+                                <option value="iPhone 15">iPhone 15</option>
+                                <option value="Monitor 4K">Monitor 4K</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Cantidad</label>
+                            <input type="number" class="form-control" id="quantity" value="1" min="1">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Crear Pedido</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">Últimos Pedidos (En vivo)</div>
+                <div class="card-body">
+                    <button onclick="loadOrders()" class="btn btn-sm btn-outline-secondary mb-3">Refrescar Tabla</button>
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>ID Pedido</th>
+                                <th>Producto</th>
+                                <th>Cant.</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTable">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = 'http://localhost:3000';
+
+    // 1. Función para crear pedido
+    document.getElementById('orderForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const product = document.getElementById('product').value;
+        const quantity = document.getElementById('quantity').value;
+
+        try {
+            const res = await fetch(`${API_URL}/orders`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ product, quantity: parseInt(quantity) })
+            });
+            const data = await res.json();
+            alert(`✅ Pedido Enviado! ID: ${data.orderId}`);
+            loadOrders(); // Recargar tabla
+        } catch (error) {
+            alert('❌ Error al conectar con API Gateway');
+        }
+    });
+
+    // 2. Función para leer pedidos (Necesitamos crear esta ruta en el API luego)
+    async function loadOrders() {
+        try {
+            // Nota: Por ahora simularemos la lista leyendo del API (que implementaremos en breve)
+            const res = await fetch(`${API_URL}/orders`); 
+            const orders = await res.json();
+            
+            const tbody = document.getElementById('ordersTable');
+            tbody.innerHTML = '';
+            
+            orders.forEach(o => {
+                const row = `<tr>
+                    <td>${o.order_id || o.id}</td>
+                    <td>${o.product}</td>
+                    <td>${o.quantity}</td>
+                    <td><span class="badge bg-info">${o.status}</span></td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        } catch (error) {
+            console.log("Aún no implementamos la ruta GET /orders en el backend");
+        }
+    }
+</script>
+
+</body>
+</html>

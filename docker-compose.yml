@@ -1,0 +1,92 @@
+version: '3.8'
+
+services:
+  # 1. RabbitMQ (Mensajería)
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: integray_rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: user
+      RABBITMQ_DEFAULT_PASS: password
+    healthcheck:
+      test: ["CMD", "rabbitmqctl", "status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # 2. Postgres (Base de Datos)
+  postgres:
+    image: postgres:15
+    container_name: integray_postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: integray_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # 3. API Gateway (Puerta de Enlace) - ACTUALIZADO
+  api-gateway:
+    build: ./api-gateway
+    container_name: integray_gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - RABBITMQ_URL=amqp://user:password@rabbitmq:5672
+      - DATABASE_URL=postgresql://user:password@postgres:5432/integray_db
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  # 4. Order Service (Procesador de Pedidos)
+  order-service:
+    build: ./order-service
+    container_name: integray_order_service
+    environment:
+      - RABBITMQ_URL=amqp://user:password@rabbitmq:5672
+      - DATABASE_URL=postgresql://user:password@postgres:5432/integray_db
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_started
+
+  # 5. Notification Service (Notificaciones/Chismoso)
+  notification-service:
+    build: ./notification-service
+    container_name: integray_notification
+    environment:
+      - RABBITMQ_URL=amqp://user:password@rabbitmq:5672
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  # 6. Demo Portal (Frontend Web)
+  demo-portal:
+    build: ./demo-portal
+    container_name: integray_portal
+    ports:
+      - "8080:80"
+    depends_on:
+      - api-gateway
+# 7. Legacy Processor (Procesador de Archivos)
+  legacy-processor:
+    build: ./legacy-processor
+    container_name: integray_legacy
+    environment:
+      - DATABASE_URL=postgresql://user:password@postgres:5432/integray_db
+    volumes:
+      # TRUCO DE MAGIA: Conecta la carpeta 'inbox' de tu Mac con la del contenedor
+      - ./inbox:/app/inbox
+    depends_on:
+      postgres:
+        condition: service_started
+
+
+volumes:
+  postgres_data:
